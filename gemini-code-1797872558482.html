@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Locaties & Logboek</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .header-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    h1 { font-size: 1.25rem; margin: 0; }
+    nav { display: flex; gap: 8px; }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    main {
+      max-width: 1100px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font: inherit;
+      background: #fff;
+    }
+    textarea { min-height: 72px; resize: vertical; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover { background: #f9fafb; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: var(--danger-hover); }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: middle;
+    }
+    th { background: #f9fafb; font-size: 0.82rem; color: var(--muted); }
+    .meta { color: var(--muted); font-size: 0.85rem; }
+    .empty { text-align: center; color: var(--muted); padding: 18px; }
+    .status { margin-top: 10px; font-size: 0.88rem; color: #065f46; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>Locaties & Logboek</h1>
+      <nav>
+        <button id="tab-overview" class="tab-btn active" type="button" onclick="switchTab('overview')">Overzicht & Invoer</button>
+        <button id="tab-locations" class="tab-btn" type="button" onclick="switchTab('locations')">Locaties beheren</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="view-overview">
+      <div class="card">
+        <h2>+ Nieuwe invoer</h2>
+        <form id="entry-form">
+          <div class="grid">
+            <label>
+              Locatie
+              <select id="entry-location" required></select>
+            </label>
+            <label>
+              Datum
+              <input id="entry-date" type="date" required />
+            </label>
+            <label>
+              Onderwerp / Status
+              <input id="entry-status" type="text" placeholder="Bijv. Controle uitgevoerd" required />
+            </label>
+          </div>
+          <label style="margin-top: 10px;">
+            Notitie
+            <textarea id="entry-notes" placeholder="Eventuele bijzonderheden..."></textarea>
+          </label>
+          <div class="actions">
+            <button class="btn btn-primary" type="submit">Opslaan</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Logboek (<span id="entry-count">0</span>)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Datum</th>
+                <th>Locatie</th>
+                <th>Status</th>
+                <th>Notitie</th>
+                <th>Actie</th>
+              </tr>
+            </thead>
+            <tbody id="entries-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-locations" class="hidden">
+      <div class="card">
+        <h2>CSV importeren (<code>straat;nummer;postcode;plaats</code>)</h2>
+        <div class="actions" style="margin-top: 0;">
+          <input id="csv-file" type="file" accept=".csv,text/csv" style="max-width: 340px;" />
+          <button id="import-csv-btn" class="btn btn-primary" type="button">CSV inlezen</button>
+        </div>
+        <div id="csv-mapping" class="hidden" style="margin-top: 12px;">
+          <div class="grid">
+            <label>Naam <select id="map-name"></select></label>
+            <label>Straat <select id="map-street"></select></label>
+            <label>Nummer <select id="map-number"></select></label>
+            <label>Postcode <select id="map-postcode"></select></label>
+            <label>Plaats <select id="map-city"></select></label>
+          </div>
+          <div class="actions">
+            <button id="apply-csv-btn" class="btn btn-primary" type="button">Locaties importeren</button>
+          </div>
+        </div>
+        <div id="csv-status" class="status"></div>
+      </div>
+
+      <div class="card">
+        <h2>Locatie toevoegen</h2>
+        <form id="location-form">
+          <div class="grid">
+            <label>Naam <input id="loc-name" type="text" required /></label>
+            <label>Straat <input id="loc-street" type="text" /></label>
+            <label>Nummer <input id="loc-number" type="text" /></label>
+            <label>Postcode <input id="loc-postcode" type="text" /></label>
+            <label>Plaats <input id="loc-city" type="text" /></label>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary" type="submit">Locatie toevoegen</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Opgeslagen locaties (<span id="loc-count">0</span>)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Naam</th>
+                <th>Straat</th>
+                <th>Nummer</th>
+                <th>Postcode</th>
+                <th>Plaats</th>
+                <th>Route</th>
+                <th>Actie</th>
+              </tr>
+            </thead>
+            <tbody id="locations-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const LOCATIONS_KEY = 'app_locations_v2';
+    const ENTRIES_KEY = 'app_entries_v1';
+
+    let locations = loadJson(LOCATIONS_KEY, []);
+    let entries = loadJson(ENTRIES_KEY, []);
+    let parsedCsv = { headers: [], rows: [] };
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveAll() {
+      localStorage.setItem(LOCATIONS_KEY, JSON.stringify(locations));
+      localStorage.setItem(ENTRIES_KEY, JSON.stringify(entries));
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
+    }
+
+    function formatLocationLabel(loc) {
+      const addr = [loc.street, loc.number].filter(Boolean).join(' ');
+      const city = [loc.postcode, loc.city].filter(Boolean).join(' ');
+      return [loc.name, addr, city].filter(Boolean).join(' — ');
+    }
+
+    function getRouteUrl(loc) {
+      const streetAndNr = [loc.street, loc.number].filter(Boolean).join(' ');
+      const cityLine = [loc.postcode, loc.city].filter(Boolean).join(' ');
+      const destination = [streetAndNr, cityLine, 'Nederland'].filter(Boolean).join(', ');
+      return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
+    }
+
+    function switchTab(tab) {
+      const isOverview = tab === 'overview';
+      document.getElementById('view-overview').classList.toggle('hidden', !isOverview);
+      document.getElementById('view-locations').classList.toggle('hidden', isOverview);
+      document.getElementById('tab-overview').classList.toggle('active', isOverview);
+      document.getElementById('tab-locations').classList.toggle('active', !isOverview);
+    }
+
+    function renderLocationSelect() {
+      const select = document.getElementById('entry-location');
+      if (!locations.length) {
+        select.innerHTML = '<option value="">Geen locaties beschikbaar</option>';
+        return;
+      }
+      select.innerHTML = locations
+        .map(loc => `<option value="${escapeHtml(loc.id)}">${escapeHtml(formatLocationLabel(loc))}</option>`)
+        .join('');
+    }
+
+    function renderLocations() {
+      const tbody = document.getElementById('locations-tbody');
+      document.getElementById('loc-count').textContent = locations.length;
+      if (!locations.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty">Nog geen locaties. Importeer je CSV of voeg er hierboven een toe.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = locations.map(loc => {
+        const hasAddress = Boolean(loc.street || loc.postcode || loc.city);
+        const routeCell = hasAddress
+          ? `<a class="btn btn-secondary" style="padding: 6px 10px; font-size: 0.8rem;" href="${getRouteUrl(loc)}" target="_blank" rel="noopener noreferrer">Route</a>`
+          : `<span class="meta">Geen adres</span>`;
+
+        return `
+          <tr>
+            <td><strong>${escapeHtml(loc.name)}</strong></td>
+            <td>${escapeHtml(loc.street || '')}</td>
+            <td>${escapeHtml(loc.number || '')}</td>
+            <td>${escapeHtml(loc.postcode || '')}</td>
+            <td>${escapeHtml(loc.city || '')}</td>
+            <td>${routeCell}</td>
+            <td><button class="btn btn-danger" type="button" onclick="deleteLocation('${loc.id}')">Verwijder</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderEntries() {
+      const tbody = document.getElementById('entries-tbody');
+      document.getElementById('entry-count').textContent = entries.length;
+      if (!entries.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty">Nog geen logboekregels.</td></tr>';
+        return;
+      }
+      const locMap = new Map(locations.map(l => [l.id, l]));
+      tbody.innerHTML = entries.map(entry => {
+        const loc = locMap.get(entry.locationId);
+        const locText = loc ? formatLocationLabel(loc) : '(Verwijderde locatie)';
+        return `
+          <tr>
+            <td>${escapeHtml(entry.date)}</td>
+            <td>${escapeHtml(locText)}</td>
+            <td>${escapeHtml(entry.status)}</td>
+            <td>${escapeHtml(entry.notes || '')}</td>
+            <td><button class="btn btn-danger" type="button" onclick="deleteEntry('${entry.id}')">Verwijder</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function deleteLocation(id) {
+      locations = locations.filter(l => l.id !== id);
+      saveAll();
+      renderLocations();
+      renderLocationSelect();
+      renderEntries();
+    }
+
+    function deleteEntry(id) {
+      entries = entries.filter(e => e.id !== id);
+      saveAll();
+      renderEntries();
+    }
+
+    document.getElementById('location-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const loc = {
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+        name: document.getElementById('loc-name').value.trim(),
+        street: document.getElementById('loc-street').value.trim(),
+        number: document.getElementById('loc-number').value.trim(),
+        postcode: document.getElementById('loc-postcode').value.trim(),
+        city: document.getElementById('loc-city').value.trim()
+      };
+      if (!loc.name) return;
+      locations.push(loc);
+      saveAll();
+      e.target.reset();
+      renderLocations();
+      renderLocationSelect();
+    });
+
+    document.getElementById('entry-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const entry = {
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+        locationId: document.getElementById('entry-location').value,
+        date: document.getElementById('entry-date').value,
+        status: document.getElementById('entry-status').value.trim(),
+        notes: document.getElementById('entry-notes').value.trim()
+      };
+      if (!entry.locationId || !entry.date || !entry.status) return;
+      entries.unshift(entry);
+      saveAll();
+      e.target.reset();
+      document.getElementById('entry-date').valueAsDate = new Date();
+      renderEntries();
+    });
+
+    function parseCsvText(text) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (!lines.length) return { headers: [], rows: [] };
+      const delimiter = lines[0].includes(';') ? ';' : ',';
+      const splitLine = line => line.split(delimiter).map(cell => cell.replace(/^"|"$/g, '').trim());
+      const headers = splitLine(lines[0]);
+      const rows = lines.slice(1).map(splitLine);
+      return { headers, rows };
+    }
+
+    document.getElementById('import-csv-btn').addEventListener('click', () => {
+      const file = document.getElementById('csv-file').files[0];
+      const status = document.getElementById('csv-status');
+      if (!file) {
+        status.textContent = 'Kies eerst een CSV-bestand.';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        parsedCsv = parseCsvText(String(reader.result || ''));
+        if (!parsedCsv.headers.length) {
+          status.textContent = 'Geen kolommen gevonden in het CSV-bestand.';
+          return;
+        }
+        const selects = ['map-name', 'map-street', 'map-number', 'map-postcode', 'map-city'];
+        selects.forEach((id, idx) => {
+          const sel = document.getElementById(id);
+          sel.innerHTML = '<option value="-1">-- overslaan --</option>' +
+            parsedCsv.headers.map((h, i) => `<option value="${i}" ${i === idx ? 'selected' : ''}>${escapeHtml(h)}</option>`).join('');
+        });
+        document.getElementById('csv-mapping').classList.remove('hidden');
+        status.textContent = `${parsedCsv.rows.length} regels gevonden. Controleer de kolomkoppeling.`;
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('apply-csv-btn').addEventListener('click', () =>
